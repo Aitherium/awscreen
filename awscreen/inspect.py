@@ -135,3 +135,45 @@ def vision_inspector(endpoint: Optional[str] = None, model: Optional[str] = None
     inspect.endpoint_host = urlparse(endpoint).hostname or ""  # type: ignore[attr-defined]
     inspect.model = model  # type: ignore[attr-defined]
     return inspect
+
+
+def mmproj_inspector(endpoint: Optional[str] = None, model: Optional[str] = None,
+                     max_tokens: int = 96, timeout_s: float = 30.0) -> Inspector:
+    """An Inspector routed directly to awzeal's resident 27L ViT mmproj.
+
+    Sends ``X-Priority: critical``, ``X-Caller-Priority: 0``, and
+    ``enable_thinking: false`` to 5090 ``:8098`` (or awnix0 ``:10000``).
+    """
+    from awvision.vision import ask_mmproj_b64, resolve_mmproj
+
+    named = resolve_vlm_model(model)
+    if endpoint is None or named is None:
+        res_ep, res_model = resolve_mmproj()
+        endpoint = endpoint or res_ep
+        model = named or res_model
+    else:
+        model = named
+
+    def inspect(task: CropTask) -> InspectResult:
+        t0 = time.perf_counter()
+        try:
+            raw = ask_mmproj_b64(
+                task.b64, task.media_type, task.question,
+                endpoint=endpoint, model=model,
+                max_tokens=max_tokens, timeout=timeout_s,
+                priority="critical", caller_priority=0,
+            )
+        except Exception as exc:  # noqa: BLE001 - a failed crop is a result, not a crash
+            status = "timeout" if "did not answer within" in str(exc) else "error"
+            return InspectResult(region_id=task.region_id, status=status,
+                                 ms=round((time.perf_counter() - t0) * 1000, 1),
+                                 error=f"{type(exc).__name__}: {str(exc)[:200]}")
+        p = parse_reply(raw)
+        return InspectResult(region_id=task.region_id, status="ok", role=p["role"],
+                             label=p["label"], text=p["text"],
+                             confidence=0.7 if p["structured"] else 0.4, raw=raw[:400],
+                             ms=round((time.perf_counter() - t0) * 1000, 1))
+
+    inspect.endpoint_host = urlparse(endpoint).hostname or ""  # type: ignore[attr-defined]
+    inspect.model = model  # type: ignore[attr-defined]
+    return inspect
