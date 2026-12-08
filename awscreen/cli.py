@@ -15,6 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from . import __version__
 from .finder import Finder
 
 
@@ -45,6 +46,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="awscreen",
         description="Find clickable elements by visual description",
+    )
+    ap.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
     )
     ap.add_argument(
         "--self-test",

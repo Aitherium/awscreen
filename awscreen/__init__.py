@@ -21,7 +21,7 @@ from .omnivision import (
     render_som_image,
 )
 
-__version__ = "1.2.0"
+__version__ = "1.2.1"
 __all__ = ["ActuatorRefused", "AtSpiSnapshot", "DryRunActuator", "Element", "Finder",
            "HttpBackend", "LiveActuator", "OmniElement", "OmniFindResult",
            "OmniParseResult", "PixelActuator", "PlanError", "Screenshot",

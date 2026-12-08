@@ -2,6 +2,21 @@
 
 All notable changes to `awscreen` are recorded here.
 
+## [1.2.1] - 2026-12-08
+
+### Added
+
+- **awscreen**: `--version` / `-V` CLI flag (`awscreen --version`) reporting the
+  package version, backed by a version-truth test checking `awscreen.__version__`,
+  installed distribution metadata, `pyproject.toml`, and CLI output together.
+
+### Fixed
+
+- **awscreen**: `tests/test_omnivision.py` now skips the monorepo-only
+  `mcp_omniparser` integration test when run from a standalone `awscreen`
+  checkout without `apps/awnode/tools/mcp`, restoring green CI on Linux
+  (Python 3.10, 3.12) and Windows (Python 3.12).
+
 ## [1.2.0] - 2026-11-20
 
 ### Added

@@ -228,8 +228,13 @@ def _load_mcp_omniparser():
     import importlib.util
     import types
 
-    aitheros_root = Path(__file__).resolve().parents[3]
+    parents = Path(__file__).resolve().parents
+    if len(parents) <= 3:
+        pytest.skip("monorepo apps/awnode/tools/mcp not present in standalone checkout")
+    aitheros_root = parents[3]
     mcp_dir = aitheros_root / "apps" / "awnode" / "tools" / "mcp"
+    if not all((mcp_dir / f"{mod}.py").is_file() for mod in ("_http", "_compat", "mcp_omniparser")):
+        pytest.skip("monorepo apps/awnode/tools/mcp not present in standalone checkout")
     pkg_name = "_test_mcp_pkg"
     if pkg_name not in sys.modules:
         pkg = types.ModuleType(pkg_name)

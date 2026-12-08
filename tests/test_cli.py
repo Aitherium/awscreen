@@ -1,8 +1,15 @@
 """awscreen CLI tests."""
 
+import importlib.metadata
+import re
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
+import awscreen
 from awscreen.cli import _self_test, main
 
 try:
@@ -185,3 +192,32 @@ class TestCLIExitCodes:
                 assert result == 2
             finally:
                 p.unlink()
+
+
+class TestVersionTruth:
+    """Single source of truth for package and CLI version."""
+
+    def test_version_matches_pyproject_and_metadata(self):
+        pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+        text = pyproject.read_text(encoding="utf-8")
+        match = re.search(r'^version\s*=\s*"([^"]+)"', text, re.MULTILINE)
+        assert match is not None, "version not found in pyproject.toml"
+        assert awscreen.__version__ == match.group(1)
+        assert importlib.metadata.version("awscreen") == awscreen.__version__
+
+    def test_cli_version_flag(self, capsys):
+        with pytest.raises(SystemExit) as exc:
+            main(["--version"])
+        assert exc.value.code == 0
+        out = capsys.readouterr().out.strip()
+        assert out == f"awscreen {awscreen.__version__}"
+
+    def test_cli_module_version_flag(self):
+        proc = subprocess.run(
+            [sys.executable, "-m", "awscreen.cli", "--version"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0
+        assert proc.stdout.strip() == f"awscreen {awscreen.__version__}"
